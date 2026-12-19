@@ -16,6 +16,7 @@ where), `ws.ps1` makes it so.
 | `ws.ps1` | `-Action open -Id 01` opens/places a workspace; `-Id 00` closes everything; `-DryRun`, `-SkipHermes` for testing |
 | `ui.ps1` | Extra keys: snap-left/right/max, media prev/play/next |
 | `close-brave.ps1` | Helper that answers Brave's "Close all tabs?" dialog |
+| `TaskBarToggle.cs` | `TaskBarToggle.exe`: toggles "show taskbar on all displays" (HKCU ...\Explorer\Advanced\MMTaskbarEnabled), restarts Explorer and the screen-number overlay to apply it |
 | `home.png`, `home@2x.png`, `icons/` | Key art for the Stream Deck buttons |
 
 ## Deploy
