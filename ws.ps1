@@ -110,6 +110,11 @@ function Place($win, $s) {
     Say ("frame failed raw: " + $snippet)
   }
   Say ("frame {0} pid={1} -> {2}" -f $win.app_name, $win.pid, $ok)
+  if ($ok) {
+    [W32]::ShowWindow([IntPtr][int64]$win.window_id, 3) | Out-Null
+    Start-Sleep -Milliseconds 300
+    Say ("maximize {0} pid={1}" -f $win.app_name, $win.pid)
+  }
   $ok
 }
 
