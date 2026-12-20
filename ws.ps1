@@ -213,6 +213,13 @@ function Open-Workspace($w) {
       }
     }
     if ($win) {
+      if ($win.minimized) {
+        # A minimized window refuses set_window_frame: restore it first (SC_RESTORE works where ShowWindow alone may not).
+        [W32]::SendMessage([IntPtr][int64]$win.window_id, 0x0112, [IntPtr]0xF120, [IntPtr]::Zero) | Out-Null
+        [W32]::ShowWindow([IntPtr][int64]$win.window_id, 9) | Out-Null
+        Start-Sleep -Milliseconds 500
+        Say ("restored minimized " + $win.app_name)
+      }
       $placed = Place $win $s
       Say ("placed {0} on {1} at {2},{3} {4}x{5} [{6}] {7}" -f $app, $slot, [int]$s.x, [int]$s.y, [int]$s.w, [int]$s.h, $win.title, $placed)
     } else {
