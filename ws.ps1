@@ -26,11 +26,22 @@ using System.Runtime.InteropServices;
 public static class W32 {
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 }
 "@
 
 $cuaExe = "C:\Users\Admin\AppData\Local\Programs\Cua\cua-driver\bin\cua-driver.exe"
 $reg = Get-Content (Join-Path $root "registry.json") -Raw | ConvertFrom-Json
+
+function Ensure-Cua {
+  # The cua-driver daemon can die (e.g. when Explorer restarts): list_windows then hangs
+  # or times out, and every placement fails. Bring it back before using it.
+  if (-not (Get-Process cua-driver -ErrorAction SilentlyContinue)) {
+    Start-Process -FilePath $cuaExe -ArgumentList "serve" -WindowStyle Hidden
+    Start-Sleep -Seconds 3
+    Say "cua-driver daemon restarted"
+  }
+}
 
 function Invoke-Cua([string[]]$cargs) {
   $prev = $ErrorActionPreference
@@ -39,7 +50,9 @@ function Invoke-Cua([string[]]$cargs) {
   $out
 }
 
+$script:cuaChecked = $false
 function Get-Win {
+  if (-not $script:cuaChecked) { $script:cuaChecked = $true; Ensure-Cua }
   $raw = Invoke-Cua @("call", "list_windows")
   $i = $raw.IndexOf("{")
   if ($i -lt 0) { return @() }
@@ -97,8 +110,10 @@ function Place($win, $s) {
   $ErrorActionPreference = "Continue"
   try { $out = ($payload | & $cuaExe call set_window_frame 2>&1 | Out-String) } catch { $out = "ERR " + $_.Exception.Message } finally { $ErrorActionPreference = $prev }
   if ($out -match "maximized") {
+    # ShowWindow(SW_RESTORE) does nothing on Electron windows here; SC_RESTORE does.
+    [W32]::SendMessage([IntPtr][int64]$win.window_id, 0x0112, [IntPtr]0xF120, [IntPtr]::Zero) | Out-Null
     [W32]::ShowWindow([IntPtr][int64]$win.window_id, 9) | Out-Null
-    Start-Sleep -Milliseconds 500
+    Start-Sleep -Milliseconds 700
     $prev = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try { $out = ($payload | & $cuaExe call set_window_frame 2>&1 | Out-String) } catch { $out = "ERR " + $_.Exception.Message } finally { $ErrorActionPreference = $prev }
